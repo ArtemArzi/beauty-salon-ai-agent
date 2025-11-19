@@ -1,0 +1,158 @@
+executing <function connect.<locals>.connector at 0x7f923c5bf6a0>
+operation <function connect.<locals>.connector at 0x7f923c5bf6a0> completed
+executing functools.partial(<built-in method execute of sqlite3.Connection object at 0x7f9238c64a90>, '\n            CREATE TABLE IF NOT EXISTS messages (\n                id INTEGER PRIMARY KEY AUTOINCREMENT,\n                chat_id INTEGER NOT NULL,\n                text TEXT NOT NULL,\n                timestamp REAL NOT NULL\n            )\n        ', [])
+operation functools.partial(<built-in method execute of sqlite3.Connection object at 0x7f9238c64a90>, '\n            CREATE TABLE IF NOT EXISTS messages (\n                id INTEGER PRIMARY KEY AUTOINCREMENT,\n                chat_id INTEGER NOT NULL,\n                text TEXT NOT NULL,\n                timestamp REAL NOT NULL\n            )\n        ', []) completed
+executing functools.partial(<built-in method commit of sqlite3.Connection object at 0x7f9238c64a90>)
+operation functools.partial(<built-in method commit of sqlite3.Connection object at 0x7f9238c64a90>) completed
+executing functools.partial(<built-in method close of sqlite3.Connection object at 0x7f9238c64a90>)
+operation functools.partial(<built-in method close of sqlite3.Connection object at 0x7f9238c64a90>) completed
+2025-11-19T16:47:02.046316Z [info     ] SQLite buffer initialized      path=buffer.db
+2025-11-19T16:47:02.046491Z [info     ] Application startup complete
+INFO:     Application startup complete.
+2025-11-19T16:47:05.977279Z [info     ] Webhook received               payload={'update_id': 716153485, 'message': {'message_id': 1691, 'from': {'id': 454049469, 'is_bot': False, 'first_name': 'Artemy', 'last_name': 'Brazhnikov', 'username': 'Artemy_br', 'language_code': 'ru'}, 'chat': {'id': 454049469, 'first_name': 'Artemy', 'last_name': 'Brazhnikov', 'username': 'Artemy_br', 'type': 'private'}, 'date': 1763570831, 'text': 'Хочу записаться на маникюр 20 ноября в 10:00 к Артёму'}}
+executing <function connect.<locals>.connector at 0x7f9238c465c0>
+operation <function connect.<locals>.connector at 0x7f9238c465c0> completed
+executing functools.partial(<built-in method execute of sqlite3.Connection object at 0x7f9238c65990>, 'INSERT INTO messages (chat_id, text, timestamp) VALUES (?, ?, ?)', (454049469, 'Хочу записаться на маникюр 20 ноября в 10:00 к Артёму', 1763570825.977566))
+operation functools.partial(<built-in method execute of sqlite3.Connection object at 0x7f9238c65990>, 'INSERT INTO messages (chat_id, text, timestamp) VALUES (?, ?, ?)', (454049469, 'Хочу записаться на маникюр 20 ноября в 10:00 к Артёму', 1763570825.977566)) completed
+executing functools.partial(<built-in method commit of sqlite3.Connection object at 0x7f9238c65990>)
+operation functools.partial(<built-in method commit of sqlite3.Connection object at 0x7f9238c65990>) completed
+executing functools.partial(<built-in method close of sqlite3.Connection object at 0x7f9238c65990>)
+operation functools.partial(<built-in method close of sqlite3.Connection object at 0x7f9238c65990>) completed
+2025-11-19T16:47:06.110741Z [debug    ] Message buffered               chat_id=454049469
+INFO:     91.108.5.151:0 - "POST /webhook HTTP/1.1" 200 OK
+executing <function connect.<locals>.connector at 0x7f9238c46700>
+operation <function connect.<locals>.connector at 0x7f9238c46700> completed
+executing functools.partial(<built-in method execute of sqlite3.Connection object at 0x7f9238c65300>, 'SELECT * FROM messages WHERE chat_id = ? ORDER BY timestamp ASC', (454049469,))
+operation functools.partial(<built-in method execute of sqlite3.Connection object at 0x7f9238c65300>, 'SELECT * FROM messages WHERE chat_id = ? ORDER BY timestamp ASC', (454049469,)) completed
+executing functools.partial(<built-in method fetchall of sqlite3.Cursor object at 0x7f9238e32ec0>)
+operation functools.partial(<built-in method fetchall of sqlite3.Cursor object at 0x7f9238e32ec0>) completed
+executing functools.partial(<built-in method close of sqlite3.Cursor object at 0x7f9238e32ec0>)
+operation functools.partial(<built-in method close of sqlite3.Cursor object at 0x7f9238e32ec0>) completed
+executing functools.partial(<built-in method close of sqlite3.Connection object at 0x7f9238c65300>)
+operation functools.partial(<built-in method close of sqlite3.Connection object at 0x7f9238c65300>) completed
+2025-11-19T16:47:08.119110Z [info     ] Processing batch               chat_id=454049469 text='Хочу записаться на маникюр 20 ноября в 10:00 к Артёму\nМосква\nХочу записаться на маникюр 20 ноября в 10:00 к Артёму\nХочу записаться на маникюр 20 ноября в 10:00 к Артёму\nХочу записаться на маникюр 20 ноября в 10:00 к Артёму\nХочу записаться на маникюр 20 ноября в 10:00 к Артёму\nХочу записаться на маникюр 20 ноября в 10:00 к Артёму'
+connect_tcp.started host='pjamfltvnmttryvpthoy.supabase.co' port=443 local_address=None timeout=120 socket_options=None
+connect_tcp.complete return_value=<httpcore._backends.sync.SyncStream object at 0x7f9238c5f230>
+start_tls.started ssl_context=<ssl.SSLContext object at 0x7f9238e331d0> server_hostname='pjamfltvnmttryvpthoy.supabase.co' timeout=120
+start_tls.complete return_value=<httpcore._backends.sync.SyncStream object at 0x7f9238c5f170>
+send_connection_init.started request=<Request [b'POST']>
+send_connection_init.complete
+send_request_headers.started request=<Request [b'POST']> stream_id=1
+Adding (b':method', b'POST') to the header table, sensitive:False, huffman:True
+Encoding 3 with 7 bits
+Adding (b':authority', b'pjamfltvnmttryvpthoy.supabase.co') to the header table, sensitive:False, huffman:True
+Encoding 1 with 6 bits
+Encoding 23 with 7 bits
+Adding (b':scheme', b'https') to the header table, sensitive:False, huffman:True
+Encoding 7 with 7 bits
+Adding (b':path', b'/rest/v1/rpc/get_user_and_tenant_context') to the header table, sensitive:False, huffman:True
+Encoding 4 with 6 bits
+Encoding 28 with 7 bits
+Adding (b'accept', b'*/*') to the header table, sensitive:False, huffman:True
+Encoding 19 with 6 bits
+Encoding 3 with 7 bits
+Adding (b'accept-encoding', b'gzip, deflate, zstd') to the header table, sensitive:False, huffman:True
+Encoding 16 with 6 bits
+Encoding 15 with 7 bits
+Adding (b'user-agent', b'python-httpx/0.28.1') to the header table, sensitive:False, huffman:True
+Encoding 58 with 6 bits
+Encoding 14 with 7 bits
+Adding (b'x-client-info', b'supabase-py/2.24.0') to the header table, sensitive:False, huffman:True
+Encoding 10 with 7 bits
+Encoding 13 with 7 bits
+Adding (b'apikey', b'sb_secret_sCZbXV5g5wVaJPB6P_XulQ_Zyd2JDGD') to the header table, sensitive:False, huffman:True
+Encoding 5 with 7 bits
+Encoding 33 with 7 bits
+Adding (b'authorization', b'Bearer sb_secret_sCZbXV5g5wVaJPB6P_XulQ_Zyd2JDGD') to the header table, sensitive:True, huffman:True
+Encoding 23 with 4 bits
+Encoding 38 with 7 bits
+Adding (b'accept-profile', b'public') to the header table, sensitive:False, huffman:True
+Encoding 10 with 7 bits
+Encoding 5 with 7 bits
+Adding (b'content-profile', b'public') to the header table, sensitive:False, huffman:True
+Encoding 11 with 7 bits
+Encoding 5 with 7 bits
+Adding (b'content-length', b'71') to the header table, sensitive:False, huffman:True
+Encoding 28 with 6 bits
+Encoding 2 with 7 bits
+Adding (b'content-type', b'application/json') to the header table, sensitive:False, huffman:True
+Encoding 31 with 6 bits
+Encoding 11 with 7 bits
+Encoded header block to b"\x83A\x97\xaf\xa0\xe9\x96\x84\xf7\xaa\x94\xa6\xcf]\xebL\xe7\xf4\xba-\xacq\x8d\x05\\\x87\x87D\x9cb\xc2\xa1,w\x0b\x16VF&*b\xb5\x05\xb2!\xd5$I-C\xa91\x10\xf5$\xbeSS\x83\xf9c\xe7P\x8f\x9b\xd9\xab\xfaRB\xcb@\xd2_\xa5=\xa12\x7fz\x8e\xaf\xd2g=KN\x94\xd7\xe5\x80.'\x97\x0f@\x8a\xf2\xb1(1jJ\xc6\xaaS\xff\x8dE\xb5\x8e1\xa0\xabW\xe9\x81.&\x97\x07@\x85\x1df\xea__\xa1Dq \xa4\xb0\xa9\x89\x17\xbfc\xfc\xe2\xdc\xcd\xf8\xe2<\xba\xee\xb9\xae/\xcbh\xd9\x17\xef\xa9\x05\x96\xfe+\xff\x1f\x08\xa6\xbaQ\xd8[\x14Dq \xa4\xb0\xa9\x89\x17\xbfc\xfc\xe2\xdc\xcd\xf8\xe2<\xba\xee\xb9\xae/\xcbh\xd9\x17\xef\xa9\x05\x96\xfe+\xff@\x8a\x19\x08Z\xd2\xb5v\x1eSP_\x85\xae\xd8\xe81?@\x8b!\xeaIjJ\xd5\xd8yMA\x7f\x85\xae\xd8\xe81?\\\x82t?_\x8b\x1du\xd0b\r&=LtA\xea"
+send_request_headers.complete
+send_request_body.started request=<Request [b'POST']> stream_id=1
+send_request_body.complete
+receive_response_headers.started request=<Request [b'POST']> stream_id=1
+receive_remote_settings.started
+receive_remote_settings.complete return_value=<RemoteSettingsChanged changed_settings:{ChangedSetting(setting=3, original_value=None, new_value=100), ChangedSetting(setting=4, original_value=65535, new_value=65536), ChangedSetting(setting=5, original_value=16384, new_value=16777215)}>
+Decoding b'?\xe1\x1f\x88a\x96\xe4Y>\x94\x0b\xeai?u\x04\x016\xa0\\\xb8\xd3\xb7\x02\xd2\x98\xb4o_\x96\x1du\xd0b\r&=LtA\xea\xfbP\x93\x8e\xc4\x150Z\x99V{v\x87%\x07\xb6Ih\x1d\x85^\x84\x02\xc0c\xe7@\x85$\xabX?_\x8e|a\x0b d\x0e\x8c\xa0\x90B*\xd8v\xc3@\x8a$\xab\x10d\x9c\xab!#M\xa8\x86\xbf\xcfL:2^Z\x83\x9b\xd9\xabx\xa0\xa4~V\x1c\xc5\x81\x90\xb6\xcb\x80\x00>\xd45D\xa2\xd9\x0b\xba\xd8\xef\x9e\x91\x9a\xa4}\xa9]\x85\xa0\xe3\x93{\x8b\x84\x84-i[\x05D<\x86\xaao@\x8b!\xeaIjJ\xd5\xd8yMA\x7f\x85\xae\xd8\xe81?@\x8dDkL4\x97\xc0\xfd-\xdc\xb6 \xc7\xab\x011@\x8aDkWa\xfa\x14\x89Z\xc2\xcb\x8f\xaf\xa0\xe9\x96\x84\xf7\xaa\x94\xa6\xcf]\xebL\xe7\xf5@\x8aDkX^\xd6\x95\tX\xd2\x7f\x9a\x00_\x1b\xf2\x01\x95\x9b\x1baY\xd8\xc3*\xcf<\xe3K\x05\xe0\x01\xe2\x0eG\xda#_@\x90\xf2\xb1\x0fRKRVO\xaa\xca\xb1\xebI\x8fR?\x85\xa8\xe8\xa8\xd2\xcb@\x8f\xf2\xb1j\xee\x7fK\r)-5\xa5b\x1e\xda\x93\x011@\x95\xf2\xb1j\xee\x7fK[Z\x13aGJ\xc8-\x9d\xccB\xac\x93R_\x0236w\xffW\x8a"K\x14t\xc1\x9d\xc2\x9c\xddG\xeb\xbf\x8b\x13\xe7\x1d\x17\xfd\xdf\xc7\xaf\xf5\x90b\xcf\xf9\xee\xbd:\x83\x94;\xffb\xdd\x98\xbb\xe5\xe3\x81`\xba\xe3-\xba\x07\x99i`\xae\x05\xc2\xb8V\xd1k?\x99\xb5\xf3\xe3\xde\xda\xf0\xee\x1d\x87u:\x81\xa9\xcb\xbd1\x8b\xbe\xeb\x00k\xdf\x9b\t\xfb\xe8\x923\xe6\xf7\x9c\xf8%I\x83\xfa>y\xe5\x11\xf1x\x94\xf9\xacgE/\xdd\xdf\x93\xc5\xbe\xfalz=3\xc4\xbf\xbcq\xc9\r\xaf\xa0<\xe4-Ncd\x19\x9a\xa5\xef8ig?_\xb5+\x1ag\x81\x8f\xb5\x0b\xe6\xb3XTA\xc8\xb2}(\x17\xd6\xd2~\xeb\t\xb5\x02\xed\xc0\xbbp-)\x8bF\xff\xb5$=#5P.\x8bk\x1ccAW!\xfe\xd4\xc6\x94\xd7\xaa\xaa=}\xa9\xb8\xa4\xb6\xc2\xfd\xa9\xb8t\x97q\x92X4\x9e\xa2\xff@\x85\x1d\tY\x1d\xc9\x90\x9d\x98?\x9b\x8d4\xcf\xf3\xf6\xa5#\x81\xe7\x1a\x00?'
+Decoded 4096, consumed 3 bytes
+Resizing header table to 4096 from 4096
+Decoded 8, consumed 1 bytes
+Decoded (b':status', b'200'), consumed 1
+Decoded 33, consumed 1 bytes
+Decoded 22, consumed 1 bytes
+Decoded (b'date', b'Wed, 19 Nov 2025 16:47:14 GMT'), total consumed 24 bytes, indexed True
+Decoded 31, consumed 1 bytes
+Decoded 22, consumed 1 bytes
+Decoded (b'content-type', b'application/json; charset=utf-8'), total consumed 24 bytes, indexed True
+Decoded 54, consumed 1 bytes
+Decoded 7, consumed 1 bytes
+Decoded (b'server', b'cloudflare'), total consumed 9 bytes, indexed True
+Decoded 30, consumed 1 bytes
+Decoded 4, consumed 1 bytes
+Decoded (b'content-range', b'0-0/*'), total consumed 6 bytes, indexed True
+Decoded 5, consumed 1 bytes
+Decoded 14, consumed 1 bytes
+Decoded (b'cf-ray', b'9a1130307ae0d22e-FRA'), total consumed 22 bytes, indexed True
+Decoded 10, consumed 1 bytes
+Decoded 6, consumed 1 bytes
+Decoded (b'cf-cache-status', b'DYNAMIC'), total consumed 19 bytes, indexed True
+Decoded 26, consumed 1 bytes
+Decoded 3, consumed 1 bytes
+Decoded (b'content-encoding', b'gzip'), total consumed 5 bytes, indexed True
+Decoded 56, consumed 1 bytes
+Decoded 32, consumed 1 bytes
+Decoded (b'strict-transport-security', b'max-age=31536000; includeSubDomains; preload'), total consumed 34 bytes, indexed True
+Decoded 59, consumed 1 bytes
+Decoded 11, consumed 1 bytes
+Decoded (b'vary', b'Accept-Encoding'), total consumed 13 bytes, indexed True
+Decoded 11, consumed 1 bytes
+Decoded 5, consumed 1 bytes
+Decoded (b'content-profile', b'public'), total consumed 19 bytes, indexed True
+Decoded 13, consumed 1 bytes
+Decoded 1, consumed 1 bytes
+Decoded (b'sb-gateway-version', <memory at 0x7f9238dbe8c0>), total consumed 17 bytes, indexed True
+Decoded 10, consumed 1 bytes
+Decoded 15, consumed 1 bytes
+Decoded (b'sb-project-ref', b'pjamfltvnmttryvpthoy'), total consumed 28 bytes, indexed True
+Decoded 10, consumed 1 bytes
+Decoded 26, consumed 1 bytes
+Decoded (b'sb-request-id', b'019a9d03-5a51-7b1f-8864-18008cad94c4'), total consumed 39 bytes, indexed True
+Decoded 16, consumed 1 bytes
+Decoded 5, consumed 1 bytes
+Decoded (b'x-content-type-options', b'nosniff'), total consumed 24 bytes, indexed True
+Decoded 15, consumed 1 bytes
+Decoded 1, consumed 1 bytes
+Decoded (b'x-envoy-attempt-count', <memory at 0x7f9238dbe980>), total consumed 19 bytes, indexed True
+Decoded 21, consumed 1 bytes
+Decoded 2, consumed 1 bytes
+Decoded (b'x-envoy-upstream-service-time', <memory at 0x7f9238dbe800>), total consumed 26 bytes, indexed True
+Decoded 55, consumed 1 bytes
+Decoded 214, consumed 2 bytes
+Decoded (b'set-cookie', b'__cf_bm=L6eoikayvwrtxHlDzDHPZ30GLXzpNO1J1TZ_SKeTfVE-1763570834-1.0.1.1-Mu3XKPYVvupFSaro7tO0O6BjH2vSr0iCXQcZycd3xCxLEfti1ZaYLf2oGwfoKr3Mm9BTIwuzjQ8bNh_.zHbdAu9s1Yden6H30K4m8xFm3Lk; path=/; expires=Wed, 19-Nov-25 17:17:14 GMT; domain=.supabase.co; HttpOnly; Secure; SameSite=None'), total consumed 217 bytes, indexed True
+Decoded 5, consumed 1 bytes
+Decoded 16, consumed 1 bytes
+Decoded (b'alt-svc', b'h3=":443"; ma=86400'), total consumed 24 bytes, indexed True
+receive_response_headers.complete return_value=(200, [(b'date', b'Wed, 19 Nov 2025 16:47:14 GMT'), (b'content-type', b'application/json; charset=utf-8'), (b'server', b'cloudflare'), (b'content-range', b'0-0/*'), (b'cf-ray', b'9a1130307ae0d22e-FRA'), (b'cf-cache-status', b'DYNAMIC'), (b'content-encoding', b'gzip'), (b'strict-transport-security', b'max-age=31536000; includeSubDomains; preload'), (b'vary', b'Accept-Encoding'), (b'content-profile', b'public'), (b'sb-gateway-version', b'1'), (b'sb-project-ref', b'pjamfltvnmttryvpthoy'), (b'sb-request-id', b'019a9d03-5a51-7b1f-8864-18008cad94c4'), (b'x-content-type-options', b'nosniff'), (b'x-envoy-attempt-count', b'1'), (b'x-envoy-upstream-service-time', b'36'), (b'set-cookie', b'__cf_bm=L6eoikayvwrtxHlDzDHPZ30GLXzpNO1J1TZ_SKeTfVE-1763570834-1.0.1.1-Mu3XKPYVvupFSaro7tO0O6BjH2vSr0iCXQcZycd3xCxLEfti1ZaYLf2oGwfoKr3Mm9BTIwuzjQ8bNh_.zHbdAu9s1Yden6H30K4m8xFm3Lk; path=/; expires=Wed, 19-Nov-25 17:17:14 GMT; domain=.supabase.co; HttpOnly; Secure; SameSite=None'), (b'alt-svc', b'h3=":443"; ma=86400')])
+HTTP Request: POST https://pjamfltvnmttryvpthoy.supabase.co/rest/v1/rpc/get_user_and_tenant_context "HTTP/2 200 OK"
+receive_response_body.started request=<Request [b'POST']> stream_id=1
+receive_response_body.complete
+response_closed.started stream_id=1
+response_closed.complete
+2025-11-19T16:47:08.844044Z [error    ] Failed to load context from Supabase error="object SingleAPIResponse can't be used in 'await' expression"
+Traceback (most recent call last):
+  File "/home/artem/agent_b2c2/app/main.py", line 58, in load_context
+    res = await supabase.rpc("get_user_and_tenant_context", params).execute()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: object SingleAPIResponse can't be used in 'await' expression
