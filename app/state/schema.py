@@ -20,6 +20,7 @@ class TenantContext(BaseModel):
     yclients_salon_id: int  # company_id for YClients API
     partner_token: Optional[str] = None
     user_token: Optional[str] = None
+    timezone: str = "Europe/Moscow" # Default timezone
 
 
 class UserContext(BaseModel):
@@ -49,8 +50,11 @@ class AgentState(TypedDict):
     # Business Logic State
     booking_draft: BookingDraft
 
+    # UI Payload for Rich Interface (e.g., Keyboard buttons)
+    ui_payload: Optional[Dict[str, Any]]
+
     # Error handling
     error: Optional[str]
 
     # Temporary storage for worker results to be passed to Speaker
-    worker_output: Optional[str] 
+    worker_output: Optional[str]

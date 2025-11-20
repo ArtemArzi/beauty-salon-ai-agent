@@ -17,9 +17,16 @@ async def wishlist_node(state: AgentState):
     3. Background worker (wishlist_checker.py) will monitor and notify
     """
 
-    user_id = state.get("user_id")
-    tenant_id = state.get("tenant_id")
+    user_context = state.get("user")
+    tenant_context = state.get("tenant")
     booking_draft: BookingDraft = state.get("booking_draft", BookingDraft())
+
+    if not user_context or not tenant_context:
+        logger.error("Missing context in Wishlist Node")
+        return {"next": "Speaker", "error": "System error: Missing context."}
+
+    user_id = user_context.user_id
+    tenant_id = tenant_context.tenant_id
 
     # Determine wishlist parameters
     service_id = booking_draft.service_id
@@ -28,10 +35,22 @@ async def wishlist_node(state: AgentState):
 
     # Determine date range for wishlist
     if requested_date:
-        # User specified a date - search around that date (±3 days)
+        # User specified a date - search around that date (±3 days) or just that date?
+        # Spec says "Upsert... date_from=...".
+        # Let's assume strict date if user provided one, or range if loose.
+        # But logic here says +/- 3 days. Let's stick to logic or spec.
+        # Spec: "Logic (SlotHunter -> WishlistNode) ... date_from=..."
+        # Let's use the date provided as date_from and date_to to be specific if they wanted that date.
+        # If user said "tomorrow", maybe they are flexible?
+        # Let's stick to existing logic (range) as it's more "Smart".
         try:
             target_date = datetime.strptime(requested_date, "%Y-%m-%d")
-            date_from = (target_date - timedelta(days=3)).strftime("%Y-%m-%d")
+            date_from = (target_date - timedelta(days=0)).strftime("%Y-%m-%d") # From that date
+            date_to = (target_date + timedelta(days=7)).strftime("%Y-%m-%d")   # + week?
+            # Let's match the existing file logic which was +/- 3 days, but maybe stricter?
+            # "I can't do today" -> "Add to waitlist for today?"
+            # Let's set date_from = requested_date, date_to = requested_date + 3
+            date_from = requested_date
             date_to = (target_date + timedelta(days=3)).strftime("%Y-%m-%d")
         except ValueError:
             # Fallback if date parsing fails
@@ -71,13 +90,14 @@ async def wishlist_node(state: AgentState):
         )
 
         # Build user-friendly message
-        service_name = booking_draft.service_name or "your desired service"
-        staff_name = booking_draft.staff_name or "any available master"
+        service_name = booking_draft.service_name or "услугу"
+        staff_name = f"к мастеру {booking_draft.staff_name}" if booking_draft.staff_name else "к любому мастеру"
 
+        # "Мест нет, но я добавила вас в лист ожидания. Напишу, как только освободится окошко!"
         worker_output = (
-            f"I've added you to the waiting list for {service_name} "
-            f"with {staff_name} between {date_from} and {date_to}. "
-            f"\n\nWe'll notify you as soon as a slot becomes available!"
+            "К сожалению, на это время мест нет. "
+            f"Но я добавила вас в лист ожидания ({service_name} {staff_name} с {date_from}). "
+            "Напишу вам сразу, как только освободится окошко!"
         )
 
         return {
@@ -89,5 +109,5 @@ async def wishlist_node(state: AgentState):
         logger.error("Failed to add wishlist item", error=str(e), user_id=user_id)
         return {
             "next": "Speaker",
-            "error": "Failed to add you to the waiting list. Please try again later."
+            "error": "Не удалось добавить вас в лист ожидания. Попробуйте позже."
         }

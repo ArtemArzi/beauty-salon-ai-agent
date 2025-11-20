@@ -6,17 +6,21 @@ class Settings(BaseSettings):
     APP_NAME: str = "BeautyAgent"
     DEBUG: bool = False
     LOG_LEVEL: str = "INFO"
-    
+
     # Supabase
     SUPABASE_URL: str
     SUPABASE_KEY: str
-    
+
     # Telegram
     TELEGRAM_BOT_TOKEN: str
     TELEGRAM_WEBHOOK_SECRET: str
-    
+
     # YClients
     YCLIENTS_PARTNER_TOKEN: Optional[str] = None
+    YCLIENTS_MERCHANT_ID: Optional[str] = None
+
+    # Tenant Configuration (Single Tenant Mode)
+    FIXED_TENANT_ID: Optional[str] = None
 
     # LLM / AI
     OPENAI_API_KEY: str
