@@ -63,20 +63,25 @@ def get_llm():
 async def wizard_node(state: AgentState):
     messages = state["messages"]
     current_draft = state.get("booking_draft", BookingDraft())
-    
+    tenant = state.get("tenant")
+
+    timezone_str = "Europe/Moscow"
+    if tenant and hasattr(tenant, 'timezone'):
+        timezone_str = tenant.timezone
+
     prompt = ChatPromptTemplate.from_messages([
         ("system", system_prompt),
         MessagesPlaceholder(variable_name="messages"),
     ])
-    
+
     llm = get_llm()
     structured_llm = llm.with_structured_output(ExtractedInfo)
-    
+
     chain = prompt | structured_llm
-    
+
     # Format current draft for prompt
     draft_str = current_draft.model_dump_json()
-    
+
     try:
         extracted = await chain.ainvoke({"messages": messages, "current_draft": draft_str})
 
@@ -95,11 +100,12 @@ async def wizard_node(state: AgentState):
             time_to_normalize = extracted.time or new_draft.time
 
             if date_to_normalize or time_to_normalize:
-                logger.info("Normalizing datetime", date=date_to_normalize, time=time_to_normalize)
+                logger.info("Normalizing datetime", date=date_to_normalize, time=time_to_normalize, timezone=timezone_str)
 
                 normalized = await normalize_datetime(
                     date_text=date_to_normalize,
-                    time_text=time_to_normalize
+                    time_text=time_to_normalize,
+                    timezone_str=timezone_str
                 )
 
                 if normalized.success:
@@ -119,20 +125,11 @@ async def wizard_node(state: AgentState):
             new_draft.confirmed = True
 
         # Logic to decide next step
-        # If we have at least a service, we can try to find slots or staff.
-        # If we have nothing, we need to ask.
-
-        # For now, simple logic:
-        # If we have Service AND (Date OR Staff), go to SlotHunter to check availability.
-        # Otherwise, go to Speaker to ask for more info.
-
-        # Actually, let's try to go to SlotHunter if we have ANY useful info to narrow down,
-        # but usually we need at least a Service or a Staff to start.
-
         if new_draft.service_name or new_draft.staff_name or new_draft.confirmed:
             return {"booking_draft": new_draft, "next": "SlotHunter"}
         else:
             return {"booking_draft": new_draft, "next": "Speaker", "worker_output": "Пожалуйста, скажите какую услугу вы хотите?"}
-            
+
     except Exception as e:
+        logger.error("Wizard Node Error", error=str(e))
         return {"error": str(e), "next": "Speaker"}

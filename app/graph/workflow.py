@@ -1,5 +1,6 @@
 from langgraph.graph import StateGraph, END
 from app.state.schema import AgentState
+from app.graph.nodes.guard import guard_node
 from app.graph.nodes.supervisor import supervisor_node
 from app.graph.nodes.wizard import wizard_node
 from app.graph.nodes.slot_hunter import slot_hunter_node
@@ -8,12 +9,13 @@ from app.graph.nodes.advisor import advisor_node
 from app.graph.nodes.speaker import speaker_node
 from app.graph.nodes.wishlist import wishlist_node
 
-from langgraph.checkpoint.memory import MemorySaver
+from app.db.checkpointer import SupabaseCheckpointer
 
 def create_graph():
     workflow = StateGraph(AgentState)
-    
+
     # Add Nodes
+    workflow.add_node("Guard", guard_node)
     workflow.add_node("Supervisor", supervisor_node)
     workflow.add_node("BookingWizard", wizard_node)
     workflow.add_node("SlotHunter", slot_hunter_node)
@@ -21,12 +23,20 @@ def create_graph():
     workflow.add_node("Advisor", advisor_node)
     workflow.add_node("Wishlist", wishlist_node)
     workflow.add_node("Speaker", speaker_node)
-    
+
     # Set Entry Point
-    workflow.set_entry_point("Supervisor")
-    
-    # Add Edges
-    
+    workflow.set_entry_point("Guard")
+
+    # Guard Routing
+    workflow.add_conditional_edges(
+        "Guard",
+        lambda state: state.get("next", "Supervisor"), # Default to Supervisor
+        {
+            "Supervisor": "Supervisor",
+            "END": END
+        }
+    )
+
     # Supervisor Routing
     workflow.add_conditional_edges(
         "Supervisor",
@@ -38,7 +48,7 @@ def create_graph():
             "Speaker": "Speaker"
         }
     )
-    
+
     # Booking Wizard Routing
     workflow.add_conditional_edges(
         "BookingWizard",
@@ -48,23 +58,23 @@ def create_graph():
             "Speaker": "Speaker"
         }
     )
-    
+
     # Slot Hunter -> Speaker
     workflow.add_edge("SlotHunter", "Speaker")
-    
+
     # Booking Manager -> Speaker
     workflow.add_edge("BookingManager", "Speaker")
-    
+
     # Advisor -> Speaker
     workflow.add_edge("Advisor", "Speaker")
-    
+
     # Wishlist -> Speaker
     workflow.add_edge("Wishlist", "Speaker")
-    
+
     # Speaker -> End
     workflow.add_edge("Speaker", END)
-    
-    memory = MemorySaver()
-    return workflow.compile(checkpointer=memory)
+
+    checkpointer = SupabaseCheckpointer()
+    return workflow.compile(checkpointer=checkpointer)
 
 app_graph = create_graph()

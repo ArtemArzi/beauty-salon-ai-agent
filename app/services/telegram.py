@@ -9,7 +9,8 @@ class TelegramService:
     def __init__(self):
         self.token = settings.TELEGRAM_BOT_TOKEN
         self.base_url = f"https://api.telegram.org/bot{self.token}"
-        
+        self.file_base_url = f"https://api.telegram.org/file/bot{self.token}"
+
     async def _request(self, method: str, endpoint: str, data: Dict = None) -> Dict:
         url = f"{self.base_url}/{endpoint}"
         async with httpx.AsyncClient() as client:
@@ -36,7 +37,7 @@ class TelegramService:
         }
         if reply_markup:
             data["reply_markup"] = reply_markup
-            
+
         return await self._request("POST", "sendMessage", data=data)
 
     async def answer_callback(self, callback_query_id: str, text: Optional[str] = None) -> Dict:
@@ -46,7 +47,7 @@ class TelegramService:
         data = {"callback_query_id": callback_query_id}
         if text:
             data["text"] = text
-            
+
         return await self._request("POST", "answerCallbackQuery", data=data)
 
     async def send_slots_keyboard(self, chat_id: int, text: str, slots: List[Dict[str, Any]]) -> Dict:
@@ -69,8 +70,32 @@ class TelegramService:
                 row = []
         if row:
             buttons.append(row)
-            
+
         reply_markup = {"inline_keyboard": buttons}
         return await self.send_message(chat_id, text, reply_markup=reply_markup)
+
+    async def get_file_path(self, file_id: str) -> Optional[str]:
+        """
+        Get the path of a file from Telegram.
+        """
+        data = {"file_id": file_id}
+        res = await self._request("POST", "getFile", data=data)
+        if res.get("ok"):
+            return res["result"].get("file_path")
+        return None
+
+    async def download_file(self, file_path: str) -> Optional[bytes]:
+        """
+        Download a file from Telegram.
+        """
+        url = f"{self.file_base_url}/{file_path}"
+        async with httpx.AsyncClient() as client:
+            try:
+                response = await client.get(url)
+                response.raise_for_status()
+                return response.content
+            except Exception as e:
+                logger.error("Failed to download file", error=str(e), file_path=file_path)
+                return None
 
 telegram_service = TelegramService()

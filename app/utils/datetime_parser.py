@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
 from app.core.config import settings
+from zoneinfo import ZoneInfo
 import structlog
 
 logger = structlog.get_logger()
@@ -24,26 +25,32 @@ class NormalizedDateTime(BaseModel):
 async def normalize_datetime(
     date_text: Optional[str] = None,
     time_text: Optional[str] = None,
-    current_datetime: Optional[datetime] = None
+    timezone_str: str = "Europe/Moscow"
 ) -> NormalizedDateTime:
     """
-    Нормализует человеческое описание даты и времени в стандартные форматы.
+    Нормализует человеческое описание даты и времени в стандартные форматы,
+    учитывая часовой пояс салона.
 
     Args:
         date_text: Описание даты ("завтра", "20 ноября", "в пятницу", "2025-11-20")
         time_text: Описание времени ("10:00", "вечером", "14 часов", "полдень")
-        current_datetime: Текущая дата/время для расчета относительных дат (по умолчанию - сейчас)
+        timezone_str: Часовой пояс (например, "Europe/Moscow")
 
     Returns:
         NormalizedDateTime с полями date (YYYY-MM-DD) и time (HH:MM)
     """
-    if current_datetime is None:
-        current_datetime = datetime.now()
+    try:
+        tz = ZoneInfo(timezone_str)
+        current_datetime = datetime.now(tz)
+    except Exception as e:
+        logger.error(f"Invalid timezone {timezone_str}, falling back to UTC", error=str(e))
+        current_datetime = datetime.now(ZoneInfo("UTC"))
+        timezone_str = "UTC"
 
     # Контекст для LLM
     context_info = f"""
-Текущая дата и время: {current_datetime.strftime('%Y-%m-%d %H:%M')} ({current_datetime.strftime('%A, %d %B %Y')})
-День недели: {current_datetime.strftime('%A')} (понедельник=Monday, вторник=Tuesday, и т.д.)
+Текущая дата и время (в часовом поясе {timezone_str}): {current_datetime.strftime('%Y-%m-%d %H:%M')}
+День недели: {current_datetime.strftime('%A')} (Monday, Tuesday, etc.)
 Текущий год: {current_datetime.year}
 Текущий месяц: {current_datetime.strftime('%B')} ({current_datetime.month})
 """
@@ -58,9 +65,9 @@ async def normalize_datetime(
 - Время: HH:MM в 24-часовом формате (например: 14:00)
 
 📋 Правила для дат:
-- "завтра" → дата следующего дня
+- "завтра" → дата следующего дня (относительно текущей даты {current_datetime.strftime('%Y-%m-%d')})
 - "послезавтра" → через 2 дня
-- "сегодня" → текущая дата
+- "сегодня" → текущая дата ({current_datetime.strftime('%Y-%m-%d')})
 - "20 ноября" → 2025-11-20 (используй текущий год если год не указан)
 - "в пятницу" → ближайшая пятница от текущей даты
 - "через неделю" → через 7 дней
@@ -82,7 +89,7 @@ async def normalize_datetime(
 ⚠️ Важно:
 - Всегда возвращай точные форматы: YYYY-MM-DD и HH:MM
 - Если год не указан - используй текущий год
-- Для относительных дат считай от текущей даты
+- Для относительных дат считай от текущей даты в указанном часовом поясе
 - Время ВСЕГДА в 24-часовом формате
 - Если не можешь распарсить - верни success=False с описанием ошибки
 
@@ -108,6 +115,7 @@ async def normalize_datetime(
             input_time=time_text,
             output_date=result.date,
             output_time=result.time,
+            timezone=timezone_str,
             success=result.success
         )
 
@@ -121,29 +129,3 @@ async def normalize_datetime(
             success=False,
             error=f"Ошибка парсинга: {str(e)}"
         )
-
-
-# Тестовая функция для проверки
-async def test_datetime_parser():
-    """Тестирует парсер с различными форматами"""
-    test_cases = [
-        ("завтра", "10:00"),
-        ("20 ноября", "вечером"),
-        ("в пятницу", "14 часов"),
-        ("послезавтра", "полдень"),
-        ("2025-11-25", "16:30"),
-        ("через неделю", "утром"),
-    ]
-
-    print("🧪 Тестирование DateTime Parser:\n")
-    for date_text, time_text in test_cases:
-        result = await normalize_datetime(date_text, time_text)
-        status = "✅" if result.success else "❌"
-        print(f"{status} '{date_text}' + '{time_text}' → {result.date} {result.time}")
-        if result.error:
-            print(f"   Ошибка: {result.error}")
-
-
-if __name__ == "__main__":
-    import asyncio
-    asyncio.run(test_datetime_parser())

@@ -1,7 +1,9 @@
 from app.state.schema import AgentState, BookingDraft
 from app.services.yclients import YClientsClient
 from app.core.config import settings
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import structlog
 
 logger = structlog.get_logger()
@@ -30,14 +32,16 @@ async def slot_hunter_node(state: AgentState):
             "error": "Configuration error: tenant not found"
         }
 
+    timezone_str = tenant.timezone if hasattr(tenant, 'timezone') else "Europe/Moscow"
+
     # Initialize YClients client with tenant's details
     company_id = tenant.yclients_salon_id
     client = YClientsClient(
-        company_id=company_id, 
-        partner_token=tenant.partner_token, 
+        company_id=company_id,
+        partner_token=tenant.partner_token,
         user_token=tenant.user_token
     )
-    
+
     try:
         # 1. Resolve Service
         if draft.service_name and not draft.service_id:
@@ -66,42 +70,63 @@ async def slot_hunter_node(state: AgentState):
         # Case A: Have Service, need Dates
         if draft.service_id and not draft.date:
             dates = await client.get_available_dates(service_ids=[draft.service_id], staff_id=draft.staff_id)
+            if not dates:
+                # Module 5: Waitlist logic
+                # If no dates available, route to Wishlist
+                return {
+                    "next": "Wishlist",
+                    "worker_output": "No dates available."
+                }
             return {
                 "booking_draft": draft,
                 "next": "Speaker",
                 "worker_output": f"Available dates for {draft.service_name}: {', '.join(dates[:5])}"
             }
-            
+
         # Case B: Have Service + Date, need Times
         if draft.service_id and draft.date and not draft.time:
-            # We need a staff_id for get_available_times usually, or we iterate.
-            # If staff not selected, YClients might require one or we pick 'any'.
-            # For simplicity, if no staff, we might need to ask or pick first available.
-            # Let's assume we need to ask for staff OR pick one.
-            # But wait, get_available_times usually takes staff_id.
-            
-            target_staff_id = draft.staff_id or 0 # 0 might mean 'any' in some APIs, or we need to fetch for all.
-            
-            # If no staff selected, maybe we should ask user or just show times for 'any'.
-            # Let's assume we list times for the first available staff or similar.
-            # For this MVP, let's just say "Please select a master" if missing, OR try to find times for any.
-            
+
+            target_staff_id = draft.staff_id or 0
+
             if not target_staff_id:
-                 # Try to find a staff that works on this date
+                 # If no staff selected, ask to select master or try find anyone
+                 # For now, listing staff available on this date if possible, or just ask user.
                  staff_list = await client.get_staff(service_ids=[draft.service_id])
-                 # This is getting complex. Let's just ask for staff if missing for now.
-                 # Or better, return available staff for this date.
                  return {
                     "booking_draft": draft,
                     "next": "Speaker",
                     "worker_output": f"Who would you like to book with? Available staff: {', '.join([s.name for s in staff_list])}"
                  }
-            
+
             times = await client.get_available_times(draft.date, target_staff_id, [draft.service_id])
+
+            if not times:
+                 return {
+                     "next": "Wishlist",
+                     "worker_output": "No times available on this date."
+                 }
+
+            # Module 4: Rich UI Payload
+            # Instead of just returning text, we populate ui_payload
+
+            # times is a list of TimeSlot objects (time, seance_length, etc.)
+            # Format for UI: [{"id": "...", "time": "10:00", "date": "..."}]
+            slots_data = []
+            for t in times:
+                slots_data.append({
+                    "id": str(t.time), # using time as ID for simplicity
+                    "time": t.time,
+                    "date": draft.date
+                })
+
             return {
                 "booking_draft": draft,
                 "next": "Speaker",
-                "worker_output": f"Available times on {draft.date}: {', '.join([t.time for t in times])}"
+                "worker_output": f"Slots found. Show keyboard.",
+                "ui_payload": {
+                    "type": "slots_keyboard",
+                    "data": slots_data
+                }
             }
 
         # Case C: Have Everything -> Ready to Book (or confirm)
@@ -117,20 +142,68 @@ async def slot_hunter_node(state: AgentState):
                         "error": "Для записи нужен номер телефона. Пожалуйста, укажите ваш телефон."
                     }
 
+                # Module 7.2: Race Condition Protection (Re-validation)
+                # Check: Call get_available_times again specifically for this slot.
+                try:
+                    logger.info("Re-validating slot", date=draft.date, staff=draft.staff_id, time=draft.time)
+                    valid_times = await client.get_available_times(draft.date, draft.staff_id, [draft.service_id])
+
+                    is_still_available = any(t.time == draft.time for t in valid_times)
+
+                    if not is_still_available:
+                        logger.warning("Slot taken during race condition check", draft=draft)
+                        # Find what is left
+                        available_slots_text = ", ".join([t.time for t in valid_times[:5]])
+                        msg = f"Упс, пока мы общались, слот на {draft.time} уже заняли 😔."
+                        if valid_times:
+                             msg += f" Вот что осталось: {available_slots_text}"
+                             # Reset time so user can pick again
+                             draft.time = None
+                             draft.confirmed = False
+
+                             # Also offer keyboard again
+                             slots_data = [{"id": str(t.time), "time": t.time, "date": draft.date} for t in valid_times]
+
+                             return {
+                                 "booking_draft": draft,
+                                 "next": "Speaker",
+                                 "worker_output": msg,
+                                 "ui_payload": {
+                                     "type": "slots_keyboard",
+                                     "data": slots_data
+                                 }
+                             }
+                        else:
+                             msg += " На этот день больше нет мест."
+                             return {
+                                 "next": "Wishlist", # Offer waitlist
+                                 "worker_output": msg
+                             }
+
+                except Exception as e:
+                     logger.error("Re-validation failed", error=str(e))
+                     # If check fails, should we block? Probably safer to try booking or fail.
+                     # Let's try to proceed to create_booking, API will reject if taken.
+                     pass
+
                 # Создаем запись через YClients API
                 try:
                     logger.info("Creating booking", draft=draft.model_dump(), user_phone=user.phone)
 
-                    # Формируем ISO datetime для YClients API
-                    # Если есть готовый ISO datetime - используем его
-                    # Иначе генерируем из date + time + timezone
                     if draft.datetime:
                         iso_datetime = draft.datetime
                     else:
-                        # Генерируем ISO datetime из date и time
-                        # Формат: "2025-11-20T10:00:00+03:00"
-                        # Предполагаем timezone Europe/Moscow (+03:00)
-                        iso_datetime = f"{draft.date}T{draft.time}:00+03:00"
+                        # Module 7.1: Timezone Awareness
+                        # Generate ISO datetime from date + time + timezone
+                        # We use the tenant timezone from context
+                        # "2025-11-20T10:00:00" + offset
+                        # We need proper conversion.
+
+                        dt_str = f"{draft.date} {draft.time}"
+                        dt_naive = datetime.strptime(dt_str, "%Y-%m-%d %H:%M")
+                        tz = ZoneInfo(timezone_str)
+                        dt_aware = dt_naive.replace(tzinfo=tz)
+                        iso_datetime = dt_aware.isoformat()
 
                     logger.info("Using datetime for booking", iso_datetime=iso_datetime)
 
